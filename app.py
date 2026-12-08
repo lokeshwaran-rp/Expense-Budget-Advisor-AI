@@ -8,6 +8,7 @@ Workflow:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -168,16 +169,160 @@ class ValidationResult:
 # ---------------------------------------------------------------------------
 
 
+def _clean_key_value(raw_val: Any) -> str:
+    """Normalize a secret string by trimming whitespace and accidental outer quotes."""
+    if not isinstance(raw_val, str):
+        return ""
+    cleaned = raw_val.strip()
+    if len(cleaned) >= 2 and (
+        (cleaned[0] == '"' and cleaned[-1] == '"')
+        or (cleaned[0] == "'" and cleaned[-1] == "'")
+    ):
+        cleaned = cleaned[1:-1].strip()
+    return cleaned
+
+
 def _is_valid_key(key: str | None) -> bool:
     """Return True if key is non-empty and not a known placeholder."""
     if not key:
         return False
-    cleaned = key.strip()
+    cleaned = _clean_key_value(key)
     if cleaned in PLACEHOLDER_KEYS:
         return False
     if cleaned.upper().startswith("YOUR_"):
         return False
     return len(cleaned) >= 10
+
+
+def _lookup_secret_case_insensitive(mapping: Any, target_key: str = "GROQ_API_KEY") -> tuple[str | None, list[str]]:
+    """Search a mapping (and 1-level nested sections) for target_key without exposing values."""
+    available_keys: list[str] = []
+    if mapping is None:
+        return None, available_keys
+
+    try:
+        keys = list(mapping.keys())
+    except Exception:
+        return None, available_keys
+
+    for k in keys:
+        key_str = str(k)
+        available_keys.append(key_str)
+        if key_str.strip().upper() == target_key:
+            val = mapping[k]
+            if isinstance(val, str):
+                return _clean_key_value(val), available_keys
+
+    # Check 1-level nested TOML sections (e.g., [secrets] or [groq])
+    for k in keys:
+        try:
+            sub = mapping[k]
+            if hasattr(sub, "keys"):
+                for sub_k in list(sub.keys()):
+                    sub_key_str = str(sub_k)
+                    available_keys.append(f"{k}.{sub_key_str}")
+                    if sub_key_str.strip().upper() == target_key:
+                        val = sub[sub_k]
+                        if isinstance(val, str):
+                            return _clean_key_value(val), available_keys
+        except Exception:
+            continue
+
+    return None, available_keys
+
+
+def inspect_groq_api_key() -> dict[str, Any]:
+    """Inspect st.secrets and environment variables for GROQ_API_KEY safely.
+
+    Never returns or logs the secret value in diagnostics.
+    """
+    load_dotenv(dotenv_path=PROJECT_ROOT / ".env", override=False)
+
+    secrets_error: str | None = None
+    found_placeholder = False
+    secret_keys_seen: list[str] = []
+
+    # 1. Inspect Streamlit secrets (supports direct, case-insensitive, or nested section)
+    try:
+        if hasattr(st, "secrets"):
+            direct_val = st.secrets.get("GROQ_API_KEY")
+            cleaned_direct = _clean_key_value(direct_val)
+            if cleaned_direct:
+                if _is_valid_key(cleaned_direct):
+                    return {
+                        "state": "detected",
+                        "api_key": cleaned_direct,
+                        "source": "Streamlit Secrets",
+                        "diagnostic": "GROQ_API_KEY detected in Streamlit Secrets.",
+                    }
+                found_placeholder = True
+
+            nested_val, secret_keys_seen = _lookup_secret_case_insensitive(st.secrets, "GROQ_API_KEY")
+            if nested_val:
+                if _is_valid_key(nested_val):
+                    return {
+                        "state": "detected",
+                        "api_key": nested_val,
+                        "source": "Streamlit Secrets",
+                        "diagnostic": "GROQ_API_KEY detected in Streamlit Secrets.",
+                    }
+                found_placeholder = True
+    except Exception as exc:
+        err_name = type(exc).__name__
+        if "SecretNotFound" not in err_name:
+            secrets_error = f"Could not parse Streamlit secrets ({err_name}). Check TOML syntax."
+
+    # 2. Fallback to environment variable
+    env_val = _clean_key_value(os.getenv("GROQ_API_KEY", ""))
+    if not env_val:
+        for env_k, env_v in os.environ.items():
+            if env_k.strip().upper() == "GROQ_API_KEY":
+                env_val = _clean_key_value(env_v)
+                break
+
+    if env_val:
+        if _is_valid_key(env_val):
+            return {
+                "state": "detected",
+                "api_key": env_val,
+                "source": "Environment Variable",
+                "diagnostic": "GROQ_API_KEY detected in environment variables.",
+            }
+        found_placeholder = True
+
+    if found_placeholder:
+        return {
+            "state": "placeholder",
+            "api_key": None,
+            "source": "Not Configured",
+            "diagnostic": (
+                "A placeholder value is configured instead of a real Groq API key. "
+                "Replace it with your actual key in Streamlit Cloud App Settings → Secrets and save."
+            ),
+        }
+
+    if secrets_error:
+        return {
+            "state": "secrets_error",
+            "api_key": None,
+            "source": "Not Configured",
+            "diagnostic": secrets_error,
+        }
+
+    key_hint = (
+        f" Detected secret key name(s): {', '.join(secret_keys_seen)}."
+        if secret_keys_seen
+        else ""
+    )
+    return {
+        "state": "missing",
+        "api_key": None,
+        "source": "Not Configured",
+        "diagnostic": (
+            "GROQ_API_KEY was not found in Streamlit Secrets or environment variables."
+            f"{key_hint}"
+        ),
+    }
 
 
 def get_groq_api_key() -> tuple[str | None, str]:
@@ -186,28 +331,109 @@ def get_groq_api_key() -> tuple[str | None, str]:
     Returns:
         Tuple of (api_key_or_none, source_description).
     """
-    load_dotenv(dotenv_path=PROJECT_ROOT / ".env", override=False)
-
-    # 1. Try Streamlit secrets first
-    try:
-        secret_val = st.secrets.get("GROQ_API_KEY") if hasattr(st, "secrets") else None
-        if isinstance(secret_val, str) and _is_valid_key(secret_val):
-            return secret_val.strip(), "Streamlit Secrets"
-    except Exception:
-        # st.secrets raises if secrets.toml does not exist or cannot be parsed
-        pass
-
-    # 2. Fallback to environment variable
-    env_val = os.getenv("GROQ_API_KEY", "").strip()
-    if _is_valid_key(env_val):
-        return env_val, "Environment Variable"
-
-    return None, "Not Configured"
+    info = inspect_groq_api_key()
+    return info["api_key"], info["source"]
 
 
 def create_groq_client(api_key: str) -> Groq:
     """Create a Groq SDK client instance."""
     return Groq(api_key=api_key)
+
+
+def verify_groq_connection(client: Any, model: str = GROQ_MODEL) -> dict[str, str]:
+    """Run a minimal Groq connectivity test against the configured model.
+
+    Distinguishes: API Connected, Invalid API Key, API Rate Limit, Network/Connection Error.
+    """
+    try:
+        response = client.chat.completions.create(
+            model=model,
+            temperature=0.0,
+            max_tokens=5,
+            messages=[{"role": "user", "content": "Reply with OK"}],
+        )
+        choices = getattr(response, "choices", None)
+        if choices and len(choices) > 0:
+            return {
+                "state": "API Connected",
+                "message": f"Verified live connection to Groq model `{model}`.",
+            }
+        return {
+            "state": "Network/Connection Error",
+            "message": "Groq API returned an unexpected empty response during connection check.",
+        }
+    except Exception as exc:
+        msg = str(exc)
+        lower = msg.lower()
+        if (
+            "401" in msg
+            or "invalid api key" in lower
+            or "invalid_api_key" in lower
+            or "authentication" in lower
+            or "unauthorized" in lower
+        ):
+            return {
+                "state": "Invalid API Key",
+                "message": (
+                    "Groq rejected the configured key (401 Authentication Error). "
+                    "Please generate a valid API key at console.groq.com and update your Secrets."
+                ),
+            }
+        if "429" in msg or "rate limit" in lower or "rate_limit" in lower:
+            return {
+                "state": "API Rate Limit",
+                "message": (
+                    "API key detected, but Groq rate limit (429) was reached during the check. "
+                    "Wait a few seconds and retry."
+                ),
+            }
+        return {
+            "state": "Network/Connection Error",
+            "message": "Could not connect to Groq API due to a network or service timeout. Please retry.",
+        }
+
+
+def get_groq_status_summary(force_refresh: bool = False) -> dict[str, Any]:
+    """Determine full Groq configuration & live connectivity state without exposing secrets."""
+    info = inspect_groq_api_key()
+    api_key = info["api_key"]
+    if not api_key:
+        return {
+            "state": "API Key Missing",
+            "key_state": info["state"],
+            "api_key": None,
+            "source": info["source"],
+            "diagnostic": info["diagnostic"],
+            "is_ready": False,
+        }
+
+    key_digest = hashlib.sha256(api_key.encode("utf-8")).hexdigest()[:16]
+    cached = st.session_state.get("groq_conn_cache")
+    if (
+        not force_refresh
+        and isinstance(cached, dict)
+        and cached.get("digest") == key_digest
+    ):
+        conn_state = cached["state"]
+        conn_msg = cached["message"]
+    else:
+        conn_res = verify_groq_connection(create_groq_client(api_key), model=GROQ_MODEL)
+        conn_state = conn_res["state"]
+        conn_msg = conn_res["message"]
+        st.session_state["groq_conn_cache"] = {
+            "digest": key_digest,
+            "state": conn_state,
+            "message": conn_msg,
+        }
+
+    return {
+        "state": conn_state,
+        "key_state": "API Key Detected",
+        "api_key": api_key,
+        "source": info["source"],
+        "diagnostic": conn_msg,
+        "is_ready": conn_state in ("API Connected", "API Key Detected", "API Rate Limit"),
+    }
 
 
 def _extract_json_payload(raw_text: str) -> dict[str, Any]:
@@ -1166,6 +1392,7 @@ def _init_session_state() -> None:
         "ai_opportunities": None,
         "ai_summary": None,
         "data_version": 0,
+        "groq_conn_cache": None,
     }
     for key, val in defaults.items():
         if key not in st.session_state:
@@ -1367,10 +1594,12 @@ def render_categorisation_section(
     df: pd.DataFrame,
     metrics: dict[str, Any],
     api_key: str | None,
+    groq_status: dict[str, Any] | None = None,
 ) -> pd.DataFrame:
     """Render Groq automatic categorisation and manual category editor."""
     st.subheader("3. AI Expense Categorisation & Manual Review")
     blank_count = metrics["blank_category_count"]
+    ai_ready = groq_status["is_ready"] if groq_status is not None else (api_key is not None)
 
     col_info, col_btn = st.columns([2.2, 1])
     with col_info:
@@ -1386,17 +1615,25 @@ def render_categorisation_section(
         run_cat = st.button(
             "Auto-Categorise Blank Rows (AI)",
             type="primary",
-            disabled=(blank_count == 0 or api_key is None),
+            disabled=(blank_count == 0 or not ai_ready),
             width="stretch",
         )
 
-    if api_key is None and blank_count > 0:
-        st.warning(
-            "Groq API key is not configured. Add `GROQ_API_KEY` in `.streamlit/secrets.toml` or `.env` "
-            "to enable AI categorisation, or assign categories manually in the table below."
-        )
+    if not ai_ready and blank_count > 0:
+        state_label = groq_status["state"] if groq_status else "API Key Missing"
+        if state_label == "Invalid API Key":
+            st.error(
+                "Invalid Groq API key detected. Generate a valid key at console.groq.com and update "
+                "Streamlit Cloud App Settings → Secrets (or local `.streamlit/secrets.toml`), or assign categories manually below."
+            )
+        else:
+            st.warning(
+                "Groq API key is not configured. Add `GROQ_API_KEY = \"YOUR_KEY\"` in Streamlit Cloud "
+                "App Settings → Secrets (or local `.streamlit/secrets.toml`) to enable AI categorisation, "
+                "or assign categories manually below."
+            )
 
-    if run_cat and api_key:
+    if run_cat and api_key and ai_ready:
         with st.spinner("Categorising blank transactions with Groq AI..."):
             client = create_groq_client(api_key)
             updated_df, status_info = categorise_blank_expenses(df, client)
@@ -1446,15 +1683,27 @@ def render_categorisation_section(
     return st.session_state["expenses_df"]
 
 
-def render_ai_advisor_section(metrics: dict[str, Any], api_key: str | None) -> None:
+def render_ai_advisor_section(
+    metrics: dict[str, Any],
+    api_key: str | None,
+    groq_status: dict[str, Any] | None = None,
+) -> None:
     """Render Groq-powered Three Biggest Saving Opportunities and Friendly Budget Summary."""
     st.subheader("4. AI Saving Opportunities & Friendly Budget Summary")
+    ai_ready = groq_status["is_ready"] if groq_status is not None else (api_key is not None)
 
-    if api_key is None:
-        st.warning(
-            "Groq API key not found. Configure `GROQ_API_KEY` in `.streamlit/secrets.toml` or your "
-            "environment to generate AI saving opportunities and the friendly budget summary."
-        )
+    if not ai_ready or api_key is None:
+        state_label = groq_status["state"] if groq_status else "API Key Missing"
+        if state_label == "Invalid API Key":
+            st.error(
+                "Invalid Groq API key detected. Generate a valid key at console.groq.com and update "
+                "Streamlit Cloud App Settings → Secrets (or `.streamlit/secrets.toml`)."
+            )
+        else:
+            st.warning(
+                "Groq API key not found. Configure `GROQ_API_KEY` in Streamlit Cloud App Settings → Secrets "
+                "(or `.streamlit/secrets.toml`) to generate AI saving opportunities and the friendly budget summary."
+            )
         return
 
     col_gen1, col_gen2 = st.columns(2)
@@ -1586,8 +1835,6 @@ def main() -> None:
     inject_custom_css()
     _init_session_state()
 
-    api_key, key_source = get_groq_api_key()
-
     # Sidebar Navigation & Settings
     with st.sidebar:
         st.markdown("## 💳 Expense Advisor")
@@ -1617,14 +1864,32 @@ def main() -> None:
 
         st.divider()
         st.markdown("**Groq AI Status**")
-        if api_key:
-            st.success(f"Connected ({key_source})")
-            st.caption(f"Model: `{GROQ_MODEL}`")
+        retest_clicked = st.button("Test Groq Connection", width="stretch")
+        groq_status = get_groq_status_summary(force_refresh=retest_clicked)
+        api_key = groq_status["api_key"]
+        conn_state = groq_status["state"]
+
+        if conn_state == "API Connected":
+            st.success(f"API Connected ({groq_status['source']})")
+            st.caption(f"Key state: `{groq_status['key_state']}` · Model: `{GROQ_MODEL}`")
+        elif conn_state == "API Rate Limit":
+            st.warning("API Rate Limit")
+            st.caption(groq_status["diagnostic"])
+        elif conn_state == "Invalid API Key":
+            st.error("Invalid API Key")
+            st.caption(groq_status["diagnostic"])
+        elif conn_state == "Network/Connection Error":
+            st.error("Network/Connection Error")
+            st.caption(groq_status["diagnostic"])
         else:
             st.error("API Key Missing")
-            st.caption(
-                "Set `GROQ_API_KEY` in `.streamlit/secrets.toml` or `.env` to enable AI features."
-            )
+            st.caption(groq_status["diagnostic"])
+            with st.expander("How to configure GROQ_API_KEY"):
+                st.markdown(
+                    "In **Streamlit Cloud → App settings → Secrets**, paste:\n"
+                    "```toml\nGROQ_API_KEY = \"YOUR_NEW_GROQ_API_KEY\"\n```\n"
+                    "Click **Save**, then click **Reboot app** (or **Test Groq Connection**)."
+                )
 
         if st.session_state.get("expenses_df") is not None:
             st.divider()
@@ -1668,20 +1933,20 @@ def main() -> None:
     if nav_page == "Full Dashboard":
         metrics = render_dashboard_metrics_and_charts(df, monthly_budget)
         st.divider()
-        df = render_categorisation_section(df, metrics, api_key)
+        df = render_categorisation_section(df, metrics, api_key, groq_status)
         metrics = calculate_financial_metrics(df, monthly_budget)
         st.divider()
-        render_ai_advisor_section(metrics, api_key)
+        render_ai_advisor_section(metrics, api_key, groq_status)
         st.divider()
         render_download_section(df)
     elif nav_page == "Upload & Categorise":
-        df = render_categorisation_section(df, metrics, api_key)
+        df = render_categorisation_section(df, metrics, api_key, groq_status)
         st.divider()
         render_download_section(df)
     elif nav_page == "AI Budget Advisor":
         metrics = render_dashboard_metrics_and_charts(df, monthly_budget)
         st.divider()
-        render_ai_advisor_section(metrics, api_key)
+        render_ai_advisor_section(metrics, api_key, groq_status)
         st.divider()
         render_download_section(df)
 

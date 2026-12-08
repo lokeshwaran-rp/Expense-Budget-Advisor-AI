@@ -117,10 +117,11 @@ python generate_data.py
 Never hardcode or commit your Groq API key. Configure it using **either** method:
 
 ### Option A: Streamlit Secrets (Recommended for Streamlit)
-Open `.streamlit/secrets.toml` (already listed in `.gitignore`) and replace the placeholder:
+Open `.streamlit/secrets.toml` locally (already listed in `.gitignore`) or **App settings → Secrets** on Streamlit Community Cloud and add:
 ```toml
 GROQ_API_KEY = "YOUR_NEW_GROQ_API_KEY"
 ```
+Click **Save**, then click **Reboot app** (or **Test Groq Connection** in the sidebar).
 
 ### Option B: Environment Variable / `.env`
 Copy `.env.example` to `.env` and set:
@@ -128,7 +129,7 @@ Copy `.env.example` to `.env` and set:
 GROQ_API_KEY="YOUR_NEW_GROQ_API_KEY"
 ```
 
-`app.py` checks `st.secrets["GROQ_API_KEY"]` first and falls back to `os.getenv("GROQ_API_KEY")`.
+`app.py` checks `st.secrets` first (supporting direct `GROQ_API_KEY`, case-insensitive keys, and 1-level TOML sections), falls back to `os.getenv("GROQ_API_KEY")`, and verifies live connectivity with `openai/gpt-oss-20b` before displaying **API Connected**.
 
 ---
 
@@ -215,4 +216,5 @@ All **13 test cases**—including CSV validation, invalid/empty/missing-column h
 
 ## 18. Live Application Link
 
-- **Live App URL:** `<ADD_YOUR_STREAMLIT_CLOUD_URL_AFTER_DEPLOYMENT>`
+- **Live App URL:** https://lokeshwaran-rp-expense-budget-advisor-ai-app-yvw3r7.streamlit.app/
+- **GitHub Repository:** https://github.com/lokeshwaran-rp/Expense-Budget-Advisor-AI

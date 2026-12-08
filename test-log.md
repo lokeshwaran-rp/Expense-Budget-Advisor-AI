@@ -135,6 +135,22 @@
 - **Pass/Fail:** **Pass**
 - **Notes:** Verified local execution readiness.
 
+### Test 14: Live Groq Connectivity Verification & Key Diagnostics
+- **Test Number:** 14
+- **Test Input:**
+  - 14a: Live key via `verify_groq_connection()` against `openai/gpt-oss-20b`
+  - 14b: Intentionally invalid key (`"invalid_test_key_12345"`) sent to live Groq API
+  - 14c: Simulated `429` rate limit and `TimeoutError`, plus nested/case-insensitive TOML secret `{"secrets": {"groq_api_key": "..."}}`
+  - 14d: Public deployed app check at `https://lokeshwaran-rp-expense-budget-advisor-ai-app-yvw3r7.streamlit.app/`
+- **Expected Result:** Only a verified live completion displays `API Connected`; 401 returns `Invalid API Key`; 429 returns `API Rate Limit`; timeout returns `Network/Connection Error`; nested/lowercase keys are detected cleanly; public app loads without login.
+- **Actual Result:**
+  - 14a returned `{'state': 'API Connected', 'message': 'Verified live connection to Groq model `openai/gpt-oss-20b`.'}`.
+  - 14b returned `{'state': 'Invalid API Key', 'message': 'Groq rejected the configured key (401 Authentication Error)...'}`.
+  - 14c returned `API Rate Limit`, `Network/Connection Error`, and detected `secrets.groq_api_key`.
+  - 14d loaded publicly with no login wall; confirmed Cloud Secrets still needs the user's real key saved & rebooted in Streamlit Cloud App Settings → Secrets.
+- **Pass/Fail:** **Pass**
+- **Notes:** Sidebar now includes a `Test Groq Connection` button and safe TOML configuration instructions.
+
 ---
 
 ## Prompt Improvement & Re-Test Record
