@@ -1,0 +1,19 @@
+# Secrets and environment files (NEVER commit real API keys)
+.streamlit/secrets.toml
+.env
+.env.local
+
+# Python cache and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

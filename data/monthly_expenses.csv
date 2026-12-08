@@ -1,0 +1,116 @@
+date,description,amount,payment_mode,category
+2026-11-01,Local kirana store groceries,329.0,UPI,Food
+2026-11-01,Swiggy Instamart groceries,561.0,UPI,
+2026-11-02,DMart monthly grocery purchase,711.0,UPI,Food
+2026-11-02,Jio prepaid mobile recharge,711.0,UPI,
+2026-11-02,Amazon purchase - USB-C cable and mouse,1230.0,Card,Shopping
+2026-11-02,Hostel laundry service,145.0,UPI,
+2026-11-02,DMart monthly grocery purchase,1846.0,Card,
+2026-11-02,Rapido bike taxi ride,58.0,Cash,
+2026-11-03,Airtel postpaid mobile bill,524.0,Card,Bills
+2026-11-03,Swiggy food order - dinner,190.0,UPI,Food
+2026-11-03,DMart monthly grocery purchase,1949.0,Card,
+2026-11-03,Apollo Pharmacy protein nutrition bar,320.0,UPI,
+2026-11-04,Reliance Trends apparel shopping,1949.0,UPI,
+2026-11-04,MedPlus pharmacy cold and fever tablets,145.0,UPI,
+2026-11-05,College canteen lunch,82.0,Cash,Food
+2026-11-05,Indane LPG cooking gas cylinder,881.0,Cash,
+2026-11-05,Municipal water bill payment,310.0,UPI,Bills
+2026-11-06,Barbeque restaurant dinner bill,1464.0,UPI,
+2026-11-06,BMTC bus daily pass,138.0,Cash,Travel
+2026-11-06,Amazon purchase - backpack,1710.0,UPI,
+2026-11-06,Uber Cab airport drop,588.0,Card,
+2026-11-06,Local stationery and notebooks,104.0,Cash,
+2026-11-06,Rapido bike taxi ride,139.0,Cash,
+2026-11-06,Zomato lunch order,310.0,Card,
+2026-11-07,Metro rail smart card top-up,336.0,UPI,
+2026-11-07,BMTC bus daily pass,77.0,Cash,
+2026-11-07,Diagnostic lab blood test,901.0,UPI,
+2026-11-07,BookMyShow PVR movie tickets,524.0,Card,
+2026-11-07,1mg online medicine order,540.0,UPI,
+2026-11-08,Zomato lunch order,254.0,UPI,
+2026-11-08,Flipkart casual sneakers order,953.0,Card,
+2026-11-08,1mg online medicine order,872.0,UPI,
+2026-11-09,Indane LPG cooking gas cylinder,950.0,Cash,
+2026-11-09,Uber Cab airport drop,461.0,UPI,
+2026-11-10,IndianOil petrol bunk payment,943.0,Card,
+2026-11-10,MedPlus pharmacy cold and fever tablets,379.0,UPI,Health
+2026-11-11,Decathlon sports water bottle,356.0,Card,
+2026-11-11,Local kirana store groceries,105.0,UPI,
+2026-11-12,RedBus weekend intercity ticket,940.0,UPI,
+2026-11-12,Flipkart casual sneakers order,1424.0,UPI,Shopping
+2026-11-12,Metro card auto-recharge payment,300.0,UPI,
+2026-11-12,Campus bookstore coffee and project notebook,245.0,Cash,
+2026-11-12,Swiggy refund - cancelled order item,-185.0,UPI,Food
+2026-11-13,Fresh fruits and vegetables market,169.0,UPI,
+2026-11-13,RedBus weekend intercity ticket,618.0,UPI,
+2026-11-13,Flipkart casual sneakers order,1580.0,Card,
+2026-11-13,Haircut and grooming salon,321.0,UPI,
+2026-11-13,BESCOM monthly electricity bill,1493.0,UPI,
+2026-11-14,DTH television recharge,399.0,UPI,
+2026-11-14,BookMyShow PVR movie tickets,501.0,Card,
+2026-11-14,BESCOM monthly electricity bill,1400.0,UPI,
+2026-11-14,IndianOil petrol bunk payment,980.0,Card,
+2026-11-15,Local stationery and notebooks,90.0,UPI,
+2026-11-15,Apollo Pharmacy prescription medicines,323.0,Card,Health
+2026-11-16,ACT Fibernet broadband bill,1001.0,Card,Bills
+2026-11-16,City clinic doctor consultation fee,409.0,UPI,
+2026-11-16,College semester exam fee,1485.0,UPI,
+2026-11-17,Local kirana store groceries,403.0,UPI,
+2026-11-17,Hostel laundry service,235.0,UPI,Other
+2026-11-17,HPCL petrol refill,621.0,UPI,
+2026-11-17,College library printouts and binding,87.0,UPI,
+2026-11-17,Rapido bike taxi ride,107.0,Cash,
+2026-11-17,Swiggy food order - dinner,435.0,UPI,
+2026-11-18,Chai Point evening snacks,85.0,UPI,Food
+2026-11-18,Myntra cotton t-shirts,1480.0,Card,
+2026-11-18,College library printouts and binding,117.0,Cash,
+2026-11-18,BookMyShow PVR movie tickets,404.0,Card,
+2026-11-18,Amazon purchase - USB-C cable and mouse,358.0,Card,Shopping
+2026-11-18,City clinic doctor consultation fee,475.0,Cash,Health
+2026-11-19,Darshini coffee and masala dosa,95.0,UPI,
+2026-11-19,Amazon refund - returned wireless mouse,-549.0,Card,Shopping
+2026-11-20,BigBasket weekly groceries,690.0,UPI,
+2026-11-20,INOX movie ticket and popcorn,636.0,Card,
+2026-11-20,Local kirana store groceries,129.0,UPI,
+2026-11-20,Chai Point evening snacks,142.0,UPI,
+2026-11-21,Swiggy food order - dinner,217.0,UPI,
+2026-11-21,Rapido bike taxi ride,91.0,UPI,
+2026-11-22,Swiggy Instamart groceries,778.0,UPI,
+2026-11-22,Metro rail smart card top-up,448.0,UPI,
+2026-11-22,Municipal water bill payment,329.0,UPI,
+2026-11-22,HPCL petrol refill,671.0,UPI,
+2026-11-22,College canteen lunch,137.0,Cash,
+2026-11-22,HPCL petrol refill,605.0,UPI,
+2026-11-22,DTH television recharge,387.0,UPI,
+2026-11-22,Local kirana store groceries,264.0,Cash,
+2026-11-23,Udupi restaurant breakfast,224.0,Cash,Food
+2026-11-23,HPCL petrol refill,421.0,UPI,
+2026-11-24,Placement prep reference textbook,634.0,Cash,Other
+2026-11-24,Darshini coffee and masala dosa,130.0,UPI,
+2026-11-24,Barbeque restaurant dinner bill,1057.0,UPI,
+2026-11-24,Rapido refund - duplicate ride charge,-95.0,UPI,
+2026-11-25,Uber Auto ride to college,149.0,UPI,
+2026-11-25,Apollo Pharmacy prescription medicines,362.0,UPI,
+2026-11-25,1mg online medicine order,445.0,UPI,
+2026-11-25,Placement prep reference textbook,703.0,UPI,
+2026-11-25,Local kirana store groceries,237.0,Cash,
+2026-11-25,Apollo Pharmacy refund - returned syrup,-140.0,UPI,Health
+2026-11-26,Myntra cotton t-shirts,1015.0,Card,Shopping
+2026-11-26,Jio prepaid mobile recharge,354.0,UPI,Bills
+2026-11-27,BESCOM monthly electricity bill,1566.0,UPI,Bills
+2026-11-27,Amazon purchase - backpack,1455.0,UPI,
+2026-11-28,Uber Cab airport drop,431.0,Card,
+2026-11-28,Swiggy Instamart groceries,558.0,UPI,
+2026-11-28,Uber Cab airport drop,463.0,UPI,
+2026-11-28,Swiggy Instamart groceries,701.0,UPI,Food
+2026-11-29,Diagnostic lab blood test,864.0,UPI,Health
+2026-11-29,Local gym monthly membership,1380.0,UPI,Health
+2026-11-29,DTH television recharge,265.0,UPI,
+2026-11-29,Local kirana store groceries,220.0,Cash,
+2026-11-29,Darshini coffee and masala dosa,77.0,Cash,Food
+2026-11-29,Placement prep reference textbook,426.0,UPI,
+2026-11-29,MedPlus pharmacy cold and fever tablets,328.0,UPI,
+2026-11-29,Barbeque restaurant dinner bill,1017.0,Card,
+2026-11-29,Amazon Fresh grocery and pantry order,640.0,UPI,
+2026-11-30,Hostel laundry service,266.0,Cash,Other
